@@ -13,6 +13,8 @@ Everything persists under captures/monitor/:
 See anomaly_detection_notes.md for the reasoning behind features/rules/Brain Power.
 """
 import csv
+import ctypes
+import gc
 import gzip
 import io
 import json
@@ -66,6 +68,23 @@ DEFAULT_POLICY = {
 }
 MIN_TRAIN_DAYS = 7           # a shorter window can't cover every hour of the week
 CLEANUP_HOUR = 3             # local hour of the daily retention run
+
+
+try:
+    _LIBC = ctypes.CDLL("libc.so.6")
+except OSError:                     # not glibc: nothing to trim
+    _LIBC = None
+
+
+def _release_memory():
+    """Hand freed heap back to the OS. glibc keeps the pages pandas/numpy free
+    (the hourly refit, its training table, the full-history concat) mapped in
+    the process: measured on the sensor 2026-11-29, RSS +125 MB per refit that
+    never came back (2.9 GB right after a restart, 4.6 GB 36 h later).
+    malloc_trim(0) trims every arena and took a 10-day test back to 468 MB."""
+    gc.collect()
+    if _LIBC is not None:
+        _LIBC.malloc_trim(0)
 
 
 def _intervals(pairs):
@@ -666,8 +685,11 @@ class LiveMonitor:
 
     def _selected_slots(self):
         """Hour-of-week second counts of the policy-selected data (Brain
-        Power coverage). Cached per 10 min / data size / policy."""
-        key = (self.n_feat_rows, json.dumps(self.ctx["train_policy"], sort_keys=True), int(time.time() // 600))
+        Power coverage). Cached per 10 min / policy. Not per data size: rows
+        arrive every tick, so that key missed every 5 s and each miss
+        concatenated the whole history (3.1M rows, ~900 MB): 0.6-1.0 s CPU per
+        tick and most of the heap churn behind the RSS growth (2026-11-29)."""
+        key = (json.dumps(self.ctx["train_policy"], sort_keys=True), int(time.time() // 600))
         if self._sel_cache[0] == key:
             return self._sel_cache[1]
         grid = np.zeros((7, 24))
@@ -786,6 +808,8 @@ class LiveMonitor:
                 self._feat_parts, self._feat_cache = [], None
                 self.slot_counts, self.n_feat_rows = np.zeros((7, 24)), 0
                 self._remember(keep.reset_index(drop=True))
+                self._sel_cache = (None, None)
+                _release_memory()
         return out
 
     def _daily_cleanup(self, now):
@@ -878,6 +902,7 @@ class LiveMonitor:
         self.ctx["last_fit"] = time.time()
         with self.lock:
             self.detector, self.feats = det, list(det.feats)
+        _release_memory()                   # the old model and the fit's scratch are free now
         hist = self.ctx["retrains"]
         # Brain Power only learns something from a refit on meaningfully MORE
         # data (≥10 %): refitting the same baseline (e.g. after an app restart)
