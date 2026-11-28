@@ -1,0 +1,176 @@
+"""LightGBM attack classifier (Tong, wids-ml-service poc-attack-model) in
+shadow mode: every finished 5-min raw chunk is classified in a separate,
+low-priority process (own venv, 1 thread, nice 19). Predictions are stored
+and counted on the monitor page but raise no alerts and don't affect A/B/C.
+
+Install with ops/setup_lightgbm.sh; without it this stays "not installed".
+Cost measured on the sensor (Celeron N4000): 5-9 s CPU and 200-270 MB per
+5-min chunk of 25-50k frames.
+"""
+import collections
+import csv
+import gzip
+import json
+import os
+import queue
+import subprocess
+import tempfile
+import threading
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CODE_DIR = os.path.join(HERE, "lightgbm_p6")
+PYTHON = os.path.join(HERE, "lgb_venv", "bin", "python")
+TIMEOUT = 240           # s per chunk; a chunk covers 300 s, so it never falls behind for long
+MAX_QUEUE = 3           # chunks waiting; older ones are skipped if the sensor is overloaded
+HISTORY = 24 * 3600
+
+
+class LightGBMShadow:
+    def __init__(self, base_dir, log=print):
+        self.out_dir = os.path.join(base_dir, "lightgbm")
+        self.summary_path = os.path.join(base_dir, "lightgbm_shadow.jsonl")
+        self.log = log
+        self.installed = os.path.exists(os.path.join(CODE_DIR, "infer.py")) and os.access(PYTHON, os.X_OK)
+        self.revision = self._read(os.path.join(CODE_DIR, "REVISION"))
+        try:
+            self.classes = json.load(open(os.path.join(CODE_DIR, "model", "preprocess.json")))["classes"]
+        except (OSError, ValueError, KeyError):
+            self.classes = []
+        self.q = queue.Queue()
+        self.recent = collections.deque()        # per-chunk summaries of the last 24 h
+        self.done = self.failed = self.skipped = 0
+        self.last_error = self.last_error_at = self.last_run = None
+        self._load_recent()
+        if self.installed:
+            threading.Thread(target=self._worker, daemon=True, name="lightgbm-shadow").start()
+
+    @staticmethod
+    def _read(p):
+        try:
+            return open(p).read().strip()
+        except OSError:
+            return None
+
+    def _load_recent(self):
+        cutoff = time.time() - HISTORY
+        try:
+            with open(self.summary_path) as f:
+                for line in f:
+                    s = json.loads(line)
+                    if s.get("finished_at", 0) >= cutoff and "counts" in s:
+                        self.recent.append(s)
+        except (OSError, ValueError):
+            pass
+
+    def submit(self, chunk_path):
+        """Queue a finished raw chunk (called by the monitor on rotation/stop)."""
+        if not self.installed or not chunk_path:
+            return
+        while self.q.qsize() >= MAX_QUEUE:
+            try:
+                self.q.get_nowait()
+                self.skipped += 1
+            except queue.Empty:
+                break
+        self.q.put(os.path.abspath(chunk_path))     # the worker runs from CODE_DIR
+
+    def _worker(self):
+        while True:
+            path = self.q.get()
+            try:
+                self._run(path)
+            except Exception as e:                  # never let the shadow take the monitor down
+                self._fail(path, f"{type(e).__name__}: {e}")
+
+    def _run(self, path):
+        os.makedirs(self.out_dir, exist_ok=True)
+        name = os.path.basename(path)[:-len(".csv.gz")]
+        t0 = time.time()
+        with tempfile.NamedTemporaryFile(suffix=".csv", dir=self.out_dir, delete=False) as tmp:
+            tmp_path = tmp.name
+        try:
+            env = {**os.environ, "OMP_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
+            r = subprocess.run(["nice", "-n", "19", PYTHON, "infer.py", path, "-o", tmp_path, "--threads", "1"],
+                               cwd=CODE_DIR, env=env, capture_output=True, text=True, timeout=TIMEOUT)
+            if r.returncode != 0:
+                tail = (r.stderr or r.stdout).strip().splitlines()[-1:] or ["no output"]
+                return self._fail(path, f"exit {r.returncode}: {tail[0][:200]}")
+            counts, n = collections.Counter(), 0
+            out = os.path.join(self.out_dir, name + ".pred.csv.gz")
+            with open(tmp_path) as fi, gzip.open(out, "wt", newline="") as fo:
+                rd = csv.DictReader(fi)
+                w = csv.writer(fo)
+                w.writerow(["t_start", "t_end", "pred_class", "p_pred", "p_normal"])
+                for row in rd:
+                    c = row["pred_class"]
+                    counts[c] += 1
+                    n += 1
+                    w.writerow([row["t_start"], row["t_end"], c, f"{float(row['p_' + c]):.4f}",
+                                f"{float(row.get('p_Normal', 'nan')):.4f}"])
+        finally:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+        peak = next((l for l in r.stdout.splitlines() if "peak memory" in l), "")
+        s = {"chunk": os.path.basename(path), "finished_at": time.time(), "run_s": round(time.time() - t0, 2),
+             "windows": n, "counts": dict(counts), "revision": self.revision,
+             "peak_mb": int(peak.rsplit("peak memory", 1)[1].split()[0]) if peak else None}
+        self._append(s)
+        self.recent.append(s)
+        self.done += 1
+        self.last_run = s["finished_at"]
+        self._trim()
+
+    def _fail(self, path, msg):
+        self.failed += 1
+        self.last_error, self.last_error_at = msg, time.time()
+        self._append({"chunk": os.path.basename(path), "finished_at": time.time(), "error": msg})
+        self.log(f"LightGBM shadow failed on {os.path.basename(path)}: {msg}")
+
+    def _append(self, s):
+        try:
+            with open(self.summary_path, "a") as f:
+                f.write(json.dumps(s) + "\n")
+        except OSError:
+            pass
+
+    def _trim(self):
+        cutoff = time.time() - HISTORY
+        while self.recent and self.recent[0]["finished_at"] < cutoff:
+            self.recent.popleft()
+
+    def cleanup(self, cutoff, dry_run=False):
+        """Delete predictions of chunks older than `cutoff` (follows raw retention)."""
+        n = 0
+        if not os.path.isdir(self.out_dir):
+            return n
+        for e in os.scandir(self.out_dir):
+            if not e.name.endswith(".pred.csv.gz"):
+                continue
+            try:
+                t = time.mktime(time.strptime(e.name[8:23], "%Y%m%d_%H%M%S"))
+            except ValueError:
+                continue
+            if t < cutoff:
+                n += 1
+                if not dry_run:
+                    os.remove(e.path)
+        return n
+
+    def status(self):
+        self._trim()
+        counts = collections.Counter()
+        for s in self.recent:
+            counts.update(s["counts"])
+        total = sum(counts.values())
+        runs = [s["run_s"] for s in self.recent]
+        return {
+            "installed": self.installed, "mode": "shadow", "revision": self.revision, "classes": self.classes,
+            "chunks_done": self.done, "chunks_failed": self.failed, "chunks_skipped": self.skipped,
+            "queue": self.q.qsize(), "last_run": self.last_run,
+            "last_error": self.last_error, "last_error_at": self.last_error_at,
+            "chunks_24h": len(self.recent), "windows_24h": total,
+            "by_class_24h": dict(counts.most_common()),
+            "non_normal_share_24h": round(1 - counts.get("Normal", 0) / total, 4) if total else None,
+            "mean_run_s": round(sum(runs) / len(runs), 1) if runs else None,
+        }

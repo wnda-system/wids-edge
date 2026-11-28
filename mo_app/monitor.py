@@ -32,6 +32,7 @@ from capture import (FIELD_ORDER, GIT_REVISION, MISSING, RAW_SCHEMA_VERSION, che
 from analysis.detector import Detector
 from analysis.features import FEATURE_VERSION, GENERIC, HINTS, clean, load, windows
 from model_c_client import ModelCClient
+from lightgbm_shadow import LightGBMShadow
 
 CHUNK_SECONDS = 300          # raw file rotation
 ANALYSIS_EVERY = 5           # seconds between detection passes
@@ -253,6 +254,8 @@ class LiveMonitor:
         self.snapshot = {}
         # Model C runs on the training machine; shadow mode until validated
         self.model_c = ModelCClient(os.path.join(base_dir, "model_c_shadow.jsonl"), log=self._log)
+        # Tong's LightGBM classifier, also shadow only: classifies each finished raw chunk
+        self.lightgbm = LightGBMShadow(base_dir, log=self._log)
         self._retrain()
 
     # ------------------------------------------------------------------ control
@@ -332,6 +335,7 @@ class LiveMonitor:
             self.writer.flush(time.time(), force=True)
             self.writer.close()
             self._close_chunk()
+            self.lightgbm.submit(self.writer.path)
         self._save_ctx()
         self._log("stopped")
 
@@ -392,6 +396,7 @@ class LiveMonitor:
             self.writer.flush(now)
             if self.writer.path != rotated_from and rotated_from is not None:
                 self._close_chunk()
+                self.lightgbm.submit(rotated_from)
             while self.recent and self.recent[0]["frame.time_epoch"] < now - LOOKBACK:
                 self.recent.popleft()
             rows = list(self.recent)
@@ -768,6 +773,7 @@ class LiveMonitor:
                         side = e.path[:-7] + ".json"
                         if os.path.exists(side):
                             os.remove(side)
+            out["lightgbm_files"] = self.lightgbm.cleanup(cutoff, dry_run)
         if pol["feat_retention"]["enabled"] and not self.features.empty:
             cutoff = now - pol["feat_retention"]["days"] * 86400
             old = self.features["win"].astype("int64") < cutoff
@@ -1100,6 +1106,7 @@ class LiveMonitor:
             "brain": self.brain(), "log": list(self.log)[-15:],
             "model_ready": self.detector is not None,
             "model_c": self.model_c.status(),
+            "lightgbm": self.lightgbm.status(),
             "pending_aps": sorted(({"bssid": b, **p} for b, p in self.ctx.get("pending_aps", {}).items()),
                                   key=lambda x: -x.get("last_seen", 0)),
             "detector": self._detector_summary(),

@@ -17,3 +17,5 @@ venv/
 !mo_app/test_vectors/*.pcap
 captures/
 *.token
+mo_app/lightgbm_p6/
+mo_app/lgb_venv/
