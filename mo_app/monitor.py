@@ -1079,8 +1079,22 @@ class LiveMonitor:
         return added
 
     # ------------------------------------------------------------- reporting
+    def _recent_features(self, n):
+        """The newest n feature rows, copying only those. After `features`
+        is rebuilt the first part is the whole history (3.1M rows, ~900 MB);
+        the old concat of the last 200 parts copied it on every tick until
+        200 more ticks had passed, i.e. always once coverage refreshes every
+        10 min (2026-11-29: RSS 2.0 -> 3.4 GB in 5 min after a restart)."""
+        parts, have = [], 0
+        for p in reversed(self._feat_parts):
+            parts.append(p.tail(n - have))
+            have += len(parts[-1])
+            if have >= n:
+                break
+        return pd.concat(parts[::-1], ignore_index=True) if parts else pd.DataFrame()
+
     def _build_snapshot(self, df, now):
-        f = pd.concat(self._feat_parts[-200:], ignore_index=True).tail(600) if self._feat_parts else pd.DataFrame()
+        f = self._recent_features(600)
         series = {}
         if not f.empty:
             series = {k: f[k].round(3).tolist() for k in ("win", "frames", "mgmt", "ctrl", "data", "deauth")
