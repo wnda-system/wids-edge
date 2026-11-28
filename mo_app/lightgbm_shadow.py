@@ -26,6 +26,14 @@ MAX_QUEUE = 3           # chunks waiting; older ones are skipped if the sensor i
 HISTORY = 24 * 3600
 
 
+def _rss_kb(pid):
+    try:
+        with open(f"/proc/{pid}/status") as f:
+            return next((int(l.split()[1]) for l in f if l.startswith("VmRSS:")), 0)
+    except OSError:
+        return 0
+
+
 class LightGBMShadow:
     def __init__(self, base_dir, log=print):
         self.out_dir = os.path.join(base_dir, "lightgbm")
@@ -91,11 +99,25 @@ class LightGBMShadow:
             tmp_path = tmp.name
         try:
             env = {**os.environ, "OMP_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
-            r = subprocess.run(["nice", "-n", "19", PYTHON, "infer.py", path, "-o", tmp_path, "--threads", "1"],
-                               cwd=CODE_DIR, env=env, capture_output=True, text=True, timeout=TIMEOUT)
-            if r.returncode != 0:
-                tail = (r.stderr or r.stdout).strip().splitlines()[-1:] or ["no output"]
-                return self._fail(path, f"exit {r.returncode}: {tail[0][:200]}")
+            with tempfile.TemporaryFile("w+") as out_f, tempfile.TemporaryFile("w+") as err_f:
+                proc = subprocess.Popen(["nice", "-n", "19", PYTHON, "infer.py", path, "-o", tmp_path,
+                                         "--threads", "1"], cwd=CODE_DIR, env=env, stdout=out_f, stderr=err_f, text=True)
+                peak_kb = 0
+                while True:
+                    try:
+                        proc.wait(timeout=0.5)
+                        break
+                    except subprocess.TimeoutExpired:
+                        peak_kb = max(peak_kb, _rss_kb(proc.pid))
+                        if time.time() - t0 > TIMEOUT:
+                            proc.kill()
+                            proc.wait()
+                            raise subprocess.TimeoutExpired(proc.args, TIMEOUT)
+                out_f.seek(0), err_f.seek(0)
+                stdout, stderr = out_f.read(), err_f.read()
+            if proc.returncode != 0:
+                tail = (stderr or stdout).strip().splitlines()[-1:] or ["no output"]
+                return self._fail(path, f"exit {proc.returncode}: {tail[0][:200]}")
             counts, n = collections.Counter(), 0
             out = os.path.join(self.out_dir, name + ".pred.csv.gz")
             with open(tmp_path) as fi, gzip.open(out, "wt", newline="") as fo:
@@ -111,10 +133,11 @@ class LightGBMShadow:
         finally:
             if os.path.exists(tmp_path):
                 os.remove(tmp_path)
-        peak = next((l for l in r.stdout.splitlines() if "peak memory" in l), "")
+        # sampled VmRSS: infer.py's own "peak memory" (ru_maxrss) inherits the
+        # monitor's peak through fork/exec and read 5,444 MB on every chunk
         s = {"chunk": os.path.basename(path), "finished_at": time.time(), "run_s": round(time.time() - t0, 2),
              "windows": n, "counts": dict(counts), "revision": self.revision,
-             "peak_mb": int(peak.rsplit("peak memory", 1)[1].split()[0]) if peak else None}
+             "peak_mb": round(peak_kb / 1024) if peak_kb else None}
         self._append(s)
         self.recent.append(s)
         self.done += 1
