@@ -11,6 +11,8 @@ See wifi_capture_poc_spec.md for the full spec this implements.
 
 import logging
 import os
+import signal
+import sys
 
 from flask import Flask, jsonify, render_template, request, send_file, abort
 
@@ -258,7 +260,23 @@ class _QuietStatusPolling(logging.Filter):
         return "/api/monitor/status" not in record.getMessage()
 
 
+def _graceful_exit(signum, _frame):
+    """systemd stops the service with SIGTERM, and Python's default is to die
+    at once: the raw chunk being written was left a gzip without its
+    end-of-stream marker (unreadable) and the last seconds of frames were lost
+    (11 chunks by 2026-11-29). Stop the monitor first: it flushes and closes
+    the chunk and saves its state, and keeps "autostart" so it resumes."""
+    if _monitor is not None:
+        try:
+            _monitor.stop(remember=True)
+        except Exception as e:                  # still exit: systemd would SIGKILL us anyway
+            print(f"clean stop on {signal.Signals(signum).name} failed: {type(e).__name__}: {e}", flush=True)
+    sys.exit(0)
+
+
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, _graceful_exit)
+    signal.signal(signal.SIGINT, _graceful_exit)
     logging.getLogger("werkzeug").addFilter(_QuietStatusPolling())
     os.makedirs(CAPTURES_DIR, exist_ok=True)
     # If the monitor was running when the app last went down (crash, service

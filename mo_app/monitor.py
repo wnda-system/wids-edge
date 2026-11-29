@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import threading
 import time
+import zlib
 from collections import deque
 
 import numpy as np
@@ -128,13 +129,18 @@ class _ChunkWriter:
         self.f = self.w = self.path = None
         self.opened_at = 0
         self.side = None
+        self.finished = False
 
     def add(self, row):
+        if self.finished:
+            return
         t = row.get("frame.time_epoch", MISSING)
         if t != MISSING:
             self.pending.setdefault(int(t), []).append(row)
 
     def flush(self, now, force=False):
+        if self.finished:
+            return                  # a flush after finish() must not open a new (never closed) chunk
         if self.f is None:
             self._rotate(now)
         # write the finished seconds before rotating, so they land in the
@@ -172,12 +178,46 @@ class _ChunkWriter:
         except OSError:
             pass                    # metadata only: never stop the capture over it
 
+    def finish(self):
+        """Write every buffered second and close the chunk for good (stop)."""
+        if not self.finished:
+            self.flush(time.time(), force=True)
+            self.close()
+            self.finished = True
+
     def close(self):
         if self.f is not None:
             self.f.close()
             self.f = self.w = None
             self.side["ended_at"] = time.time()
             self._write_side()
+
+
+def repair_chunk(path):
+    """A chunk whose writer never closed (process killed, power loss) is a gzip
+    without its end-of-stream marker: gzip/pandas readers fail on it. Rewrite
+    it with every complete line still readable. Returns (status, rows):
+    "ok" (already complete), "repaired" or "unreadable"."""
+    lines, cut = [], False
+    try:
+        with gzip.open(path, "rt", newline="") as f:
+            for line in f:
+                lines.append(line)
+    except EOFError:
+        cut = True
+    except (OSError, zlib.error):
+        return "unreadable", 0
+    if not cut:
+        return "ok", max(0, len(lines) - 1)
+    if lines and not lines[-1].endswith("\n"):
+        lines.pop()                      # last line cut mid-row
+    if not lines:
+        return "unreadable", 0
+    tmp = path + ".tmp"
+    with gzip.open(tmp, "wt", newline="") as f:
+        f.writelines(lines)
+    os.replace(tmp, path)
+    return "repaired", len(lines) - 1
 
 
 def _jsonable(o):
@@ -233,12 +273,15 @@ class LiveMonitor:
         self.alert_path = os.path.join(base_dir, "alerts.jsonl")
         self.ctx_path = os.path.join(base_dir, "context.json")
         os.makedirs(self.raw_dir, exist_ok=True)
+        self._repair_unclosed_chunks()
 
         self.lock = threading.Lock()
         self.running = False
         self.iface = self.channel = self.width = self.replay = None
         self.error = None
         self.log = deque(maxlen=50)
+        if getattr(self, "_pending_log", None):
+            self._log(self._pending_log)
 
         # learned context (persisted)
         self.ctx = {"ssid_chunks": {}, "n_chunks": 0, "pairs": [], "arp": {},
@@ -276,6 +319,37 @@ class LiveMonitor:
         # Tong's LightGBM classifier, also shadow only: classifies each finished raw chunk
         self.lightgbm = LightGBMShadow(base_dir, log=self._log)
         self._retrain()
+
+    def _repair_unclosed_chunks(self):
+        """Before 2026-11-29 a service stop (SIGTERM) killed the app without
+        closing the chunk being written: 11 truncated gzip chunks, unreadable
+        by LightGBM, Model C and the feature rebuild. app.py now stops cleanly;
+        this rescues what a kill or power loss still leaves behind. Runs before
+        the writer opens a new chunk, so every unclosed sidecar is stale."""
+        fixed = []
+        for e in os.scandir(self.raw_dir):
+            if not (e.name.startswith("capture_") and e.name.endswith(".json")):
+                continue
+            try:
+                side = json.load(open(e.path))
+            except (OSError, ValueError):
+                continue
+            if side.get("ended_at") is not None:
+                continue
+            csv_path = e.path[:-5] + ".csv.gz"
+            if not os.path.exists(csv_path):
+                continue
+            status, rows = repair_chunk(csv_path)
+            side["ended_at"] = os.path.getmtime(csv_path)
+            side["frames"] = rows
+            side["closed_by"] = f"startup repair: {status}" + (" (writer never closed)" if status == "repaired" else "")
+            try:
+                write_sidecar(csv_path, side)
+            except OSError:
+                pass
+            fixed.append(f"{e.name[8:23]} {status} {rows}")
+        if fixed:
+            self._pending_log = f"closed {len(fixed)} chunk(s) left open by an earlier stop: " + ", ".join(sorted(fixed))
 
     # ------------------------------------------------------------------ control
     def start(self, iface, channel="100", width="HT40+", replay=None):
@@ -351,8 +425,7 @@ class LiveMonitor:
             pass
         self.thread.join(timeout=15)
         with self.lock:
-            self.writer.flush(time.time(), force=True)
-            self.writer.close()
+            self.writer.finish()
             self._close_chunk()
             self.lightgbm.submit(self.writer.path)
         self._save_ctx()
