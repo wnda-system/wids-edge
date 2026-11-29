@@ -86,11 +86,25 @@ class Ensemble:
         return [-self.gmm.score_samples(T), T.max(1), ecod]
 
     def score(self, X):
-        pct = []
+        tails = []
         for s, ref in zip(self._parts(X), self.ref):
-            # ties broken beyond the reference's top by the part's own score
-            pct.append(np.searchsorted(ref, s, side="right") / len(ref) + 1e-6 * np.tanh(s))
-        return -np.log10(np.clip(1 - np.max(pct, 0), 1e-7, None))
+            n = len(ref)
+            k = np.searchsorted(ref, s, side="right")
+            # share of reference seconds above s; ties broken by the part's own score
+            tail = 1 - (k / n + 1e-6 * np.tanh(s))
+            # Beyond the reference's top, 1 - pct went negative and every such
+            # second clipped to the cap (7.0), leaving no scores between
+            # log10(n) ~ 5.5 and 7. When calibration needed a threshold in that
+            # gap it jumped to 7.0 and A could never alert (live 2026-11-29
+            # 14:41; same data refitted gave 5.63). Keep them ordered by how far
+            # past the top they are: 1/n at the top, -> 1e-7 far beyond.
+            top = k >= n
+            if top.any():
+                span = max(ref[-1] - ref[int(0.99 * (n - 1))], 1e-9)
+                excess = (s[top] - ref[-1]) / span
+                tail[top] = (1 / n) * 10 ** (-(7 - np.log10(n)) * np.tanh(excess))
+            tails.append(tail)
+        return -np.log10(np.clip(np.min(tails, 0), 1e-7, None))
 
 
 def _events(wins):
@@ -104,8 +118,8 @@ def calibrate(scores, wins, target=FA_TARGET):
     hours = len(scores) / 3600
     for t in np.quantile(scores, np.linspace(0.95, 0.99999, 400)):
         if _events(wins[scores > t]) / hours <= target:
-            return float(t)
-    return float(np.max(scores))
+            return float(t), True
+    return float(np.max(scores)), False             # target unreachable: A stays silent
 
 
 class Detector:
@@ -119,8 +133,10 @@ class Detector:
         self.n_train = len(Xtr)
         self.model = Ensemble(Xtr[self.feats])
         if Xcal is not None and len(Xcal) >= 6 * 3600:
-            self.thr = calibrate(self.model.score(Xcal[self.feats]), np.asarray(Xcal.index))
-            self.thr_source = f"calibrated to <= {FA_TARGET:g} alarm/h on {len(Xcal) / 3600:.0f} h not used for fitting"
+            self.thr, met = calibrate(self.model.score(Xcal[self.feats]), np.asarray(Xcal.index))
+            self.thr_source = (f"calibrated to <= {FA_TARGET:g} alarm/h on {len(Xcal) / 3600:.0f} h not used for fitting"
+                               if met else f"could not reach <= {FA_TARGET:g} alarm/h on {len(Xcal) / 3600:.0f} h: "
+                               "threshold at the top score, model A is effectively silent")
         else:
             self.thr = float(np.percentile(self.model.score(Xtr[self.feats]), 99.9))
             self.thr_source = "99.9th percentile of the training scores (too little data to calibrate)"
