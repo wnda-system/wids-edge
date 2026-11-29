@@ -563,7 +563,7 @@ function render(st) {
   $('lgPill').className = 'pill ' + (!lg.installed ? '' : lg.last_error_at && (!lg.last_run || lg.last_error_at > lg.last_run) ? 'bad' : 'on');
   $('lgHealth').innerHTML = !lg.installed
     ? '<div><span>Set up</span> run ops/setup_lightgbm.sh, then restart the service</div>'
-    : `<div><span>Model</span> lightgbm_p6 @ ${esc(lg.revision || '–')}</div>
+    : `<div><span>Model</span> ${esc(lg.model || 'lightgbm_p6')} @ ${esc(lg.revision || '–')}</div>
        <div><span>Chunks</span> ${lg.chunks_done} done · ${lg.chunks_failed} failed · ${lg.chunks_skipped} skipped · ${lg.queue} queued</div>
        <div><span>Run time</span> ${lg.mean_run_s ?? '–'} s per chunk · last ${fmtAgo(lg.last_run)}</div>
        <div><span>Non-Normal (24 h)</span> ${lg.non_normal_share_24h == null ? '–' : (100 * lg.non_normal_share_24h).toFixed(1) + ' % of ' + lg.windows_24h.toLocaleString() + ' windows'}</div>

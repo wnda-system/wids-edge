@@ -18,4 +18,5 @@ venv/
 captures/
 *.token
 mo_app/lightgbm_p6/
+mo_app/lightgbm_f4t/
 mo_app/lgb_venv/

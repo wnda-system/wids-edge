@@ -4,8 +4,10 @@ low-priority process (own venv, 1 thread, nice 19). Predictions are stored
 and counted on the monitor page but raise no alerts and don't affect A/B/C.
 
 Install with ops/setup_lightgbm.sh; without it this stays "not installed".
-Cost measured on the sensor (Celeron N4000): 5-9 s CPU and 200-270 MB per
-5-min chunk of 25-50k frames.
+Uses lightgbm_f4t when installed (seeds 0-2; its TSF-based feature replaced
+the one that made lightgbm_p6 call ~70 % of our normal traffic Evil_Twin),
+else lightgbm_p6. Cost on the sensor (Celeron N4000) per 5-min chunk of
+25-50k frames: p6 5-6 s / 195-230 MB, f4t 6-8 s / 215-250 MB (2026-11-29).
 """
 import collections
 import csv
@@ -19,8 +21,15 @@ import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CODE_DIR = os.path.join(HERE, "lightgbm_p6")
+MODELS = ("lightgbm_f4t", "lightgbm_p6")          # first one installed is used
 PYTHON = os.path.join(HERE, "lgb_venv", "bin", "python")
+
+
+def _pick_model():
+    for m in MODELS:
+        if os.path.exists(os.path.join(HERE, m, "infer.py")):
+            return m, os.path.join(HERE, m)
+    return MODELS[0], os.path.join(HERE, MODELS[0])
 TIMEOUT = 240           # s per chunk; a chunk covers 300 s, so it never falls behind for long
 MAX_QUEUE = 3           # chunks waiting; older ones are skipped if the sensor is overloaded
 HISTORY = 24 * 3600
@@ -39,10 +48,11 @@ class LightGBMShadow:
         self.out_dir = os.path.join(base_dir, "lightgbm")
         self.summary_path = os.path.join(base_dir, "lightgbm_shadow.jsonl")
         self.log = log
-        self.installed = os.path.exists(os.path.join(CODE_DIR, "infer.py")) and os.access(PYTHON, os.X_OK)
-        self.revision = self._read(os.path.join(CODE_DIR, "REVISION"))
+        self.model, self.code_dir = _pick_model()
+        self.installed = os.path.exists(os.path.join(self.code_dir, "infer.py")) and os.access(PYTHON, os.X_OK)
+        self.revision = self._read(os.path.join(self.code_dir, "REVISION"))
         try:
-            self.classes = json.load(open(os.path.join(CODE_DIR, "model", "preprocess.json")))["classes"]
+            self.classes = json.load(open(os.path.join(self.code_dir, "model", "preprocess.json")))["classes"]
         except (OSError, ValueError, KeyError):
             self.classes = []
         self.q = queue.Queue()
@@ -66,7 +76,9 @@ class LightGBMShadow:
             with open(self.summary_path) as f:
                 for line in f:
                     s = json.loads(line)
-                    if s.get("finished_at", 0) >= cutoff and "counts" in s:
+                    # 24 h counts are per model: p6's Evil_Twin flood must not blur f4t's
+                    if s.get("finished_at", 0) >= cutoff and "counts" in s \
+                            and s.get("model", "lightgbm_p6") == self.model:
                         self.recent.append(s)
         except (OSError, ValueError):
             pass
@@ -81,7 +93,7 @@ class LightGBMShadow:
                 self.skipped += 1
             except queue.Empty:
                 break
-        self.q.put(os.path.abspath(chunk_path))     # the worker runs from CODE_DIR
+        self.q.put(os.path.abspath(chunk_path))     # the worker runs from the model folder
 
     def _worker(self):
         while True:
@@ -101,7 +113,7 @@ class LightGBMShadow:
             env = {**os.environ, "OMP_NUM_THREADS": "1", "PYTHONDONTWRITEBYTECODE": "1"}
             with tempfile.TemporaryFile("w+") as out_f, tempfile.TemporaryFile("w+") as err_f:
                 proc = subprocess.Popen(["nice", "-n", "19", PYTHON, "infer.py", path, "-o", tmp_path,
-                                         "--threads", "1"], cwd=CODE_DIR, env=env, stdout=out_f, stderr=err_f, text=True)
+                                         "--threads", "1"], cwd=self.code_dir, env=env, stdout=out_f, stderr=err_f, text=True)
                 peak_kb = 0
                 while True:
                     try:
@@ -136,7 +148,7 @@ class LightGBMShadow:
         # sampled VmRSS: infer.py's own "peak memory" (ru_maxrss) inherits the
         # monitor's peak through fork/exec and read 5,444 MB on every chunk
         s = {"chunk": os.path.basename(path), "finished_at": time.time(), "run_s": round(time.time() - t0, 2),
-             "windows": n, "counts": dict(counts), "revision": self.revision,
+             "windows": n, "counts": dict(counts), "model": self.model, "revision": self.revision,
              "peak_mb": round(peak_kb / 1024) if peak_kb else None}
         self._append(s)
         self.recent.append(s)
@@ -147,7 +159,7 @@ class LightGBMShadow:
     def _fail(self, path, msg):
         self.failed += 1
         self.last_error, self.last_error_at = msg, time.time()
-        self._append({"chunk": os.path.basename(path), "finished_at": time.time(), "error": msg})
+        self._append({"chunk": os.path.basename(path), "finished_at": time.time(), "model": self.model, "error": msg})
         self.log(f"LightGBM shadow failed on {os.path.basename(path)}: {msg}")
 
     def _append(self, s):
@@ -188,7 +200,8 @@ class LightGBMShadow:
         total = sum(counts.values())
         runs = [s["run_s"] for s in self.recent]
         return {
-            "installed": self.installed, "mode": "shadow", "revision": self.revision, "classes": self.classes,
+            "installed": self.installed, "mode": "shadow", "model": self.model, "revision": self.revision,
+            "classes": self.classes,
             "chunks_done": self.done, "chunks_failed": self.failed, "chunks_skipped": self.skipped,
             "queue": self.q.qsize(), "last_run": self.last_run,
             "last_error": self.last_error, "last_error_at": self.last_error_at,
