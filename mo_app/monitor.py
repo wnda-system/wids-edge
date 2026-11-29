@@ -576,6 +576,15 @@ class LiveMonitor:
             self._feat_parts = [self._feat_cache] if self._feat_parts else []
         return self._feat_cache
 
+    def _feature_wins(self):
+        """Unix second of every stored feature row. Concatenates only the win
+        column (~25 MB for 3.1M rows): building `features` copies the whole
+        table (~900 MB), and doing that for the 10-min coverage refresh kept
+        the RSS swinging 2.7-4.7 GB between refits (2026-11-29)."""
+        if not self._feat_parts:
+            return np.zeros(0, dtype=np.int64)
+        return np.concatenate([p["win"].astype("int64").to_numpy() for p in self._feat_parts])
+
     def _remember(self, out):
         self._feat_parts.append(out)
         self._feat_cache = None
@@ -693,8 +702,8 @@ class LiveMonitor:
         if self._sel_cache[0] == key:
             return self._sel_cache[1]
         grid = np.zeros((7, 24))
-        if not self.features.empty:
-            w = self.features["win"].astype("int64").to_numpy()
+        w = self._feature_wins()
+        if len(w):
             local = w[self._policy_mask(w)] - time.timezone
             np.add.at(grid, (((local // 86400) + 3) % 7, (local % 86400) // 3600), 1)
         self._sel_cache = (key, grid)
@@ -826,11 +835,10 @@ class LiveMonitor:
     def training_info(self):
         """Everything the Training data card shows."""
         now = time.time()
-        f = self.features
+        w = self._feature_wins()
         days = []
         sel_secs = 0
-        if not f.empty:
-            w = f["win"].astype("int64").to_numpy()
+        if len(w):
             pol_mask = self._policy_mask(w, now)
             bad = _in_intervals(w, self._poison_intervals())
             local = w - time.timezone
@@ -930,9 +938,9 @@ class LiveMonitor:
         was fitted BEFORE they existed — truly unseen data. Record how many
         alarms it raised on them (info notices aren't alarms)."""
         since = self.ctx.get("last_fit")
-        if since is None or self.features.empty:
+        if since is None:
             return
-        seconds = int((self.features["win"] > since).sum())
+        seconds = int((self._feature_wins() > since).sum())
         if seconds == 0:
             return
         # Not counted: info notices (not alarms) and A+B (both detectors agree,
