@@ -209,27 +209,27 @@ def windows(df, win, known_pairs=None, arp_seed=None):
     # its own, so count distinct IPs claimed per sender MAC over 60 s.
     arp = df[df["_arp"]][["win", "arp.src.hw_mac", "arp.src.proto_ipv4"]].dropna()
     arp = arp[(arp["arp.src.proto_ipv4"] != "0.0.0.0") & (arp["arp.src.hw_mac"] != "00:00:00:00:00:00")]
-    if arp_seed is not None and len(arp) and len(arp_seed):
-        # last IP->MAC binding learned in training, placed just before this
-        # data, so the very first spoofed reply already counts as a change
-        seed = arp_seed.assign(win=arp["win"].min() - 1)
-        arp = pd.concat([seed, arp], ignore_index=True)
     f["arp_ip_mac_flips_10s"] = 0
     f["arp_ips_per_mac_60s"] = 0
     if len(arp):
-        prev = arp.groupby("arp.src.proto_ipv4")["arp.src.hw_mac"].shift()
-        arp = arp.assign(flip=(prev.notna() & (prev != arp["arp.src.hw_mac"])).astype(int))
-        flips = arp.groupby(["arp.src.proto_ipv4", "win"])["flip"].sum()
+        flip_src = arp
+        if arp_seed is not None and len(arp_seed):
+            # last IP->MAC binding learned in training, placed just before this
+            # data, so the very first spoofed reply already counts as a change.
+            # Only the IPs seen here: the whole seed (7,030 bindings on
+            # 2026-12-02) made each 5 s live tick take 13-14 s and the
+            # monitor fall 56-111 s behind, past its 90 s buffer.
+            seed = arp_seed[arp_seed["arp.src.proto_ipv4"].isin(arp["arp.src.proto_ipv4"].unique())]
+            flip_src = pd.concat([seed.assign(win=arp["win"].min() - 1), arp], ignore_index=True)
+        prev = flip_src.groupby("arp.src.proto_ipv4")["arp.src.hw_mac"].shift()
+        flip_src = flip_src.assign(flip=(prev.notna() & (prev != flip_src["arp.src.hw_mac"])).astype(int))
+        flips = flip_src.groupby(["arp.src.proto_ipv4", "win"])["flip"].sum()
         f["arp_ip_mac_flips_10s"] = _trailing_max(flips, 10).reindex(f.index)
-        ips = []
-        for mac, g_mac in arp.groupby("arp.src.hw_mac"):
-            wins = g_mac["win"].to_numpy()
-            ipv = g_mac["arp.src.proto_ipv4"].to_numpy()
-            out = {}
-            for w in np.unique(wins):
-                out[w] = len(set(ipv[(wins > w - 60) & (wins <= w)]))
-            ips.append(pd.Series(out))
-        f["arp_ips_per_mac_60s"] = pd.concat(ips, axis=1).max(axis=1).reindex(f.index)
+        # Claims actually made in this data only: counting seeded bindings
+        # credited a phone with every IP DHCP ever gave it, and the seed's
+        # own window (no ARP at all) with the seed's largest MAC (B's false
+        # "ARP spoofing" alerts, 77 on 2026-11-30).
+        f["arp_ips_per_mac_60s"] = _distinct_trailing(arp, "arp.src.hw_mac", "arp.src.proto_ipv4", 60).reindex(f.index)
 
     f["file"] = g["file"].first()
     return f.fillna(0), pairs
@@ -237,10 +237,30 @@ def windows(df, win, known_pairs=None, arp_seed=None):
 
 def _trailing_max(counts, span):
     """counts: Series indexed by (entity, win). For each window, the max over
-    entities of that entity's event count in the trailing `span` windows."""
-    rows = []
-    for _, g_e in counts.groupby(level=0):
-        ser = g_e.droplevel(0)
-        full = ser.reindex(range(ser.index.min(), ser.index.max() + span), fill_value=0)
-        rows.append(full.rolling(span, min_periods=1).sum())
-    return pd.concat(rows, axis=1).max(axis=1)
+    entities of that entity's event count in the trailing `span` windows.
+    Each count is spread over the `span` windows it falls in, so the cost is
+    O(events * span) instead of a pandas reindex + rolling per entity.
+    Windows where every entity is at 0 are left out (callers reindex + fill 0)."""
+    if not len(counts):
+        return pd.Series(dtype="float64")
+    ent = counts.index.get_level_values(0).to_numpy()
+    win = counts.index.get_level_values(1).to_numpy().astype("int64")
+    n = counts.to_numpy()
+    off = np.arange(span)
+    s = pd.Series(np.repeat(n, span),
+                  index=pd.MultiIndex.from_arrays([np.repeat(ent, span), (win[:, None] + off).ravel()]))
+    return s.groupby(level=[0, 1]).sum().groupby(level=1).max().astype("float64")
+
+
+def _distinct_trailing(df, entity, value, span):
+    """For each window in which `entity` occurs: the number of distinct
+    `value`s that entity had in the trailing `span` windows; then the max over
+    entities per window."""
+    u = df[[entity, value, "win"]].drop_duplicates()
+    off = np.arange(span)
+    w_end = (u["win"].to_numpy().astype("int64")[:, None] + off).ravel()
+    spread = pd.DataFrame({entity: np.repeat(u[entity].to_numpy(), span),
+                           value: np.repeat(u[value].to_numpy(), span), "win": w_end})
+    at = df[[entity, "win"]].drop_duplicates()           # judged only where the entity occurs
+    spread = spread.merge(at, on=[entity, "win"])
+    return spread.groupby([entity, "win"])[value].nunique().groupby(level=1).max().astype("float64")
