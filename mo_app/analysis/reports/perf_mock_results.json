@@ -1,0 +1,521 @@
+{
+ "thr": 4.140661520871087,
+ "live_thr": 4.408935392973375,
+ "blocks": 40,
+ "episode_seconds": [
+  60,
+  240
+ ],
+ "dataset": "analysis/mock/perf_mock_dataset.csv.gz",
+ "results": [
+  {
+   "scenario": "Normal (no injection)",
+   "severity": 0,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 0.0,
+   "a_sec_pct": null,
+   "live_sec_pct": null,
+   "normal_part_flagged_pct": null,
+   "median_first_flag_s": null,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Flash crowd (a class arrives and joins)",
+   "severity": 1,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 100.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 4.166666666666666,
+   "live_sec_pct": 2.597222222222222,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 26.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Flash crowd (a class arrives and joins)",
+   "severity": 2,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 100.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 16.638888888888886,
+   "live_sec_pct": 12.333333333333334,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 4.5,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Flash crowd (a class arrives and joins)",
+   "severity": 3,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 100.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 36.11111111111111,
+   "live_sec_pct": 31.59722222222222,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 1.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Client flapping (one device reconnect loop)",
+   "severity": 1,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 20.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 20.0,
+   "a_sec_pct": 3.819444444444444,
+   "live_sec_pct": 0.125,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 90.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Client flapping (one device reconnect loop)",
+   "severity": 2,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 60.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 60.0,
+   "a_sec_pct": 9.375,
+   "live_sec_pct": 0.6111111111111112,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 85.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Client flapping (one device reconnect loop)",
+   "severity": 3,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 90.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 90.0,
+   "a_sec_pct": 19.59722222222222,
+   "live_sec_pct": 2.263888888888889,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 42.5,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Aggressive band steering / load-balance kicks",
+   "severity": 1,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 72.5,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 72.5,
+   "a_sec_pct": 8.166666666666666,
+   "live_sec_pct": 0.9305555555555557,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 49.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Aggressive band steering / load-balance kicks",
+   "severity": 2,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 97.5,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 97.5,
+   "a_sec_pct": 28.569444444444443,
+   "live_sec_pct": 3.402777777777778,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 23.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Aggressive band steering / load-balance kicks",
+   "severity": 3,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 100.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 73.87499999999999,
+   "live_sec_pct": 22.48611111111111,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 2.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "IP address conflict (duplicate static IP)",
+   "severity": 1,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 100.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 15.0,
+   "b_labels": {
+    "ARP spoofing (one IP answered by alternating MACs)": 1791
+   }
+  },
+  {
+   "scenario": "IP address conflict (duplicate static IP)",
+   "severity": 2,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 100.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 6.0,
+   "b_labels": {
+    "ARP spoofing (one IP answered by alternating MACs)": 6257
+   }
+  },
+  {
+   "scenario": "IP address conflict (duplicate static IP)",
+   "severity": 3,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 100.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 2.0,
+   "b_labels": {
+    "ARP spoofing (one IP answered by alternating MACs)": 7104
+   }
+  },
+  {
+   "scenario": "ARP broadcast storm (L2 loop)",
+   "severity": 1,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 0.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": null,
+   "b_labels": {}
+  },
+  {
+   "scenario": "ARP broadcast storm (L2 loop)",
+   "severity": 2,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 20.0,
+   "a_or_b_ep_pct": 20.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 118.5,
+   "b_labels": {
+    "ARP flood": 8
+   }
+  },
+  {
+   "scenario": "ARP broadcast storm (L2 loop)",
+   "severity": 3,
+   "a_ep_pct": 2.5,
+   "live_ep_pct": 2.5,
+   "b_rule_ep_pct": 100.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 0.013888888888888888,
+   "live_sec_pct": 0.013888888888888888,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 0.0,
+   "b_labels": {
+    "ARP flood": 7200,
+    "data": 1
+   }
+  },
+  {
+   "scenario": "Misbehaving device scanning the subnet",
+   "severity": 1,
+   "a_ep_pct": 5.0,
+   "live_ep_pct": 5.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 5.0,
+   "a_sec_pct": 0.027777777777777776,
+   "live_sec_pct": 0.027777777777777776,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 147.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Misbehaving device scanning the subnet",
+   "severity": 2,
+   "a_ep_pct": 5.0,
+   "live_ep_pct": 5.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 5.0,
+   "a_sec_pct": 0.027777777777777776,
+   "live_sec_pct": 0.027777777777777776,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 147.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Misbehaving device scanning the subnet",
+   "severity": 3,
+   "a_ep_pct": 5.0,
+   "live_ep_pct": 5.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 5.0,
+   "a_sec_pct": 0.027777777777777776,
+   "live_sec_pct": 0.027777777777777776,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 147.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Personal hotspots on the channel",
+   "severity": 1,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 0.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": null,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Personal hotspots on the channel",
+   "severity": 2,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 0.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": null,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Personal hotspots on the channel",
+   "severity": 3,
+   "a_ep_pct": 15.0,
+   "live_ep_pct": 12.5,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 12.5,
+   "a_sec_pct": 0.18055555555555555,
+   "live_sec_pct": 0.13888888888888887,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 84.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "One AP advertising many SSIDs",
+   "severity": 1,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 0.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": null,
+   "b_labels": {}
+  },
+  {
+   "scenario": "One AP advertising many SSIDs",
+   "severity": 2,
+   "a_ep_pct": 5.0,
+   "live_ep_pct": 2.5,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 2.5,
+   "a_sec_pct": 0.027777777777777776,
+   "live_sec_pct": 0.013888888888888888,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 159.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "One AP advertising many SSIDs",
+   "severity": 3,
+   "a_ep_pct": 42.5,
+   "live_ep_pct": 42.5,
+   "b_rule_ep_pct": 2.5,
+   "a_or_b_ep_pct": 42.5,
+   "a_sec_pct": 1.638888888888889,
+   "live_sec_pct": 1.2916666666666665,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 37.0,
+   "b_labels": {
+    "Beacon flood": 1,
+    "mgmt": 1
+   }
+  },
+  {
+   "scenario": "AP with a very short beacon interval",
+   "severity": 1,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 100.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 0.0,
+   "b_labels": {
+    "Evil twin with cloned BSSID (extra beacons for one BSSID)": 5622
+   }
+  },
+  {
+   "scenario": "AP with a very short beacon interval",
+   "severity": 2,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 100.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 0.0,
+   "b_labels": {
+    "Evil twin with cloned BSSID (extra beacons for one BSSID)": 7200
+   }
+  },
+  {
+   "scenario": "AP with a very short beacon interval",
+   "severity": 3,
+   "a_ep_pct": 7.5,
+   "live_ep_pct": 7.5,
+   "b_rule_ep_pct": 100.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 0.06944444444444445,
+   "live_sec_pct": 0.06944444444444445,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 0.0,
+   "b_labels": {
+    "Evil twin with cloned BSSID (extra beacons for one BSSID)": 7200
+   }
+  },
+  {
+   "scenario": "Legacy device forcing CTS-to-self protection",
+   "severity": 1,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 0.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": null,
+   "b_labels": {}
+  },
+  {
+   "scenario": "Legacy device forcing CTS-to-self protection",
+   "severity": 2,
+   "a_ep_pct": 0.0,
+   "live_ep_pct": 0.0,
+   "b_rule_ep_pct": 10.0,
+   "a_or_b_ep_pct": 10.0,
+   "a_sec_pct": 0.0,
+   "live_sec_pct": 0.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 152.5,
+   "b_labels": {
+    "CTS flood (jamming)": 4
+   }
+  },
+  {
+   "scenario": "Legacy device forcing CTS-to-self protection",
+   "severity": 3,
+   "a_ep_pct": 5.0,
+   "live_ep_pct": 5.0,
+   "b_rule_ep_pct": 85.0,
+   "a_or_b_ep_pct": 85.0,
+   "a_sec_pct": 0.027777777777777776,
+   "live_sec_pct": 0.027777777777777776,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 15.0,
+   "b_labels": {
+    "CTS flood (jamming)": 964
+   }
+  },
+  {
+   "scenario": "AP firmware crash / reboot loop",
+   "severity": 1,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 100.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 1.1111111111111112,
+   "live_sec_pct": 1.1111111111111112,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 8.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "AP firmware crash / reboot loop",
+   "severity": 2,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 100.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 2.2222222222222223,
+   "live_sec_pct": 2.2222222222222223,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 8.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "AP firmware crash / reboot loop",
+   "severity": 3,
+   "a_ep_pct": 100.0,
+   "live_ep_pct": 100.0,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 5.097222222222221,
+   "live_sec_pct": 5.0,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 8.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "DHCP server down (DISCOVER retries)",
+   "severity": 1,
+   "a_ep_pct": 2.5,
+   "live_ep_pct": 2.5,
+   "b_rule_ep_pct": 0.0,
+   "a_or_b_ep_pct": 2.5,
+   "a_sec_pct": 0.013888888888888888,
+   "live_sec_pct": 0.013888888888888888,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 162.0,
+   "b_labels": {}
+  },
+  {
+   "scenario": "DHCP server down (DISCOVER retries)",
+   "severity": 2,
+   "a_ep_pct": 5.0,
+   "live_ep_pct": 5.0,
+   "b_rule_ep_pct": 40.0,
+   "a_or_b_ep_pct": 45.0,
+   "a_sec_pct": 0.027777777777777776,
+   "live_sec_pct": 0.027777777777777776,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 99.5,
+   "b_labels": {
+    "DHCP flood / rogue DHCP": 21
+   }
+  },
+  {
+   "scenario": "DHCP server down (DISCOVER retries)",
+   "severity": 3,
+   "a_ep_pct": 5.0,
+   "live_ep_pct": 5.0,
+   "b_rule_ep_pct": 100.0,
+   "a_or_b_ep_pct": 100.0,
+   "a_sec_pct": 0.027777777777777776,
+   "live_sec_pct": 0.027777777777777776,
+   "normal_part_flagged_pct": 0.0,
+   "median_first_flag_s": 4.0,
+   "b_labels": {
+    "DHCP flood / rogue DHCP": 1100
+   }
+  }
+ ]
+}

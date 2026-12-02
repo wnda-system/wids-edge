@@ -20,3 +20,4 @@ captures/
 mo_app/lightgbm_p6/
 mo_app/lightgbm_f4t/
 mo_app/lgb_venv/
+mo_app/analysis/mock/
