@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "url": "https://wids.example.org",
+  "device_name": "momoparadise-ch100",
+  "ca_file": "/etc/wifi-capture/caddy-root.crt",
+  "hmac_key_file": "/etc/wifi-capture/hmac.key"
+}

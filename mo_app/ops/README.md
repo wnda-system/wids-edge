@@ -34,6 +34,32 @@ sudo venv/bin/python3 analysis/check_model_c_api.py <test_vectors dir>     # mus
 
 Turn it off: set `"enabled": false` (or delete the two files).
 
+Backend client (`backend_client.py`): sends features, alerts, heartbeats and evidence chunks to `wids-backend`. Picked up within seconds, no restart needed. Without the config file it does nothing.
+
+```bash
+# 1. On the server: create the device and copy the key it prints (shown once)
+wids device create momoparadise-ch100
+# 2. On the sensor
+sudo install -d -m 755 /etc/wifi-capture
+sudo install -m 600 /dev/stdin /etc/wifi-capture/backend.key <<< '<device key>'
+# 3. If the server uses Caddy's internal CA, copy its root certificate to the sensor, e.g. from
+#    /var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt, and point ca_file at it.
+#    TLS verification is never turned off.
+sudo install -m 644 caddy-root.crt /etc/wifi-capture/caddy-root.crt
+sudo install -m 600 ops/backend.json.example /etc/wifi-capture/backend.json   # then edit url / device_name
+```
+
+`hmac_key_file` is the key used to pseudonymise client MAC addresses in evidence chunks. It is created
+(32 random bytes, mode 600) on first use if missing. Keep it on the sensor only. Env `WIDS_BACKEND_CONFIG` and
+`WIDS_BACKEND_KEY` override the two config paths (testing).
+
+Verify: the Backend card data is in `/api/monitor/status` under `backend` (`healthy`, `spool_pending`,
+`last_error`); the device shows online in the dashboard within a minute; `ls captures/monitor/spool/` shows
+what is waiting while the server is unreachable (`rejected/` holds items the server refused, 4xx).
+The spool is capped at 500 MB: when full, the oldest feature segments go first, never alerts.
+Without a server, try it with `python tools/sim_sensor.py --url https://... --key ... --synthetic`.
+Turn it off: `"enabled": false` (or delete the files).
+
 Undo everything:
 
 ```bash

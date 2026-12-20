@@ -36,6 +36,7 @@ from analysis.detector import Detector
 from analysis.features import FEATURE_VERSION, GENERIC, HINTS, clean, load, windows
 from model_c_client import ModelCClient
 from lightgbm_shadow import LightGBMShadow
+from backend_client import BackendClient
 
 CHUNK_SECONDS = 300          # raw file rotation
 ANALYSIS_EVERY = 5           # seconds between detection passes
@@ -318,6 +319,14 @@ class LiveMonitor:
         self.model_c = ModelCClient(os.path.join(base_dir, "model_c_shadow.jsonl"), log=self._log)
         # Tong's LightGBM classifier, also shadow only: classifies each finished raw chunk
         self.lightgbm = LightGBMShadow(base_dir, log=self._log)
+        # wids-backend sender: spool + heartbeat + evidence; does nothing unless
+        # /etc/wifi-capture/backend.json enables it, and never raises into capture
+        self.all_aps = []
+        self.backend = BackendClient(snapshot_fn=self._heartbeat_source, raw_dir=self.raw_dir,
+                                     feature_version=FEATURE_VERSION, log=self._log,
+                                     software_version=GIT_REVISION,
+                                     spool_dir=os.path.join(base_dir, "spool"))
+        self.backend.start()
         self._retrain()
 
     def _repair_unclosed_chunks(self):
@@ -350,6 +359,12 @@ class LiveMonitor:
             fixed.append(f"{e.name[8:23]} {status} {rows}")
         if fixed:
             self._pending_log = f"closed {len(fixed)} chunk(s) left open by an earlier stop: " + ", ".join(sorted(fixed))
+
+    def _heartbeat_source(self):
+        """What the backend heartbeat reports: the UI snapshot plus the full AP list
+        (the snapshot keeps only 30) and whether model A is trusted."""
+        return {**self.snapshot, "all_aps": list(self.all_aps),
+                "model_trusted": bool(self.ctx.get("a_trusted")) if self.detector is not None else None}
 
     # ------------------------------------------------------------------ control
     def start(self, iface, channel="100", width="HT40+", replay=None):
@@ -625,6 +640,10 @@ class LiveMonitor:
             last["end"], last["seconds"] = int(w), last["seconds"] + 1
             last["types"] = sorted(set(last["types"]) | set(types))
             last["peak_score"] = max(last["peak_score"], a_score)
+            try:
+                self.backend.submit_alert(last)         # grown event: server learns the new duration
+            except Exception:
+                pass
             return
         ev = {
             "start": int(w), "end": int(w), "seconds": 1, "detector": detector,
@@ -641,6 +660,10 @@ class LiveMonitor:
             f.write(json.dumps(ev) + "\n")
             f.flush()
             os.fsync(f.fileno())
+        try:
+            self.backend.submit_alert(ev)
+        except Exception:
+            pass
 
     @property
     def features(self):
@@ -677,6 +700,10 @@ class LiveMonitor:
             out.to_csv(self.feat_path, index=False)
             self.ctx["feature_version"] = FEATURE_VERSION
         self._remember(out)
+        try:
+            self.backend.submit_features(out)
+        except Exception:
+            pass
 
     def _close_chunk(self):
         """A finished 5-min chunk counts toward 'which SSIDs are infrastructure'."""
@@ -1206,6 +1233,8 @@ class LiveMonitor:
                             "beacons_per_s": round(len(g) / 60, 1),
                             "protected": ssid in prot, "known": (ssid, bssid) in known})
             aps.sort(key=lambda a: (not a["protected"], -a["signal"]))
+        if not df.empty:
+            self.all_aps = aps              # full list for the backend heartbeat (snapshot keeps 30)
         kpi["transmitters_last_min"] = n_tx
         prot = self._protected()
         dfs_warning = bool(prot) and self.running and not any(a["protected"] for a in aps) and now - self.started_at > 120
@@ -1227,6 +1256,7 @@ class LiveMonitor:
             "model_ready": self.detector is not None,
             "model_c": self.model_c.status(),
             "lightgbm": self.lightgbm.status(),
+            "backend": self.backend.status(),
             "pending_aps": sorted(({"bssid": b, **p} for b, p in self.ctx.get("pending_aps", {}).items()),
                                   key=lambda x: -x.get("last_seen", 0)),
             "detector": self._detector_summary(),
