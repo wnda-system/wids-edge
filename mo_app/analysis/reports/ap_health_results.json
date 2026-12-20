@@ -1,0 +1,424 @@
+{
+ "drop_db": 6.0,
+ "baseline_days": 5.0,
+ "watched": {
+  "00:df:1d:d7:12:ad": {
+   "ssid": "KUWIN-IOT",
+   "device": "00:df:1d:d7:12",
+   "rate": 0.29636013620800294,
+   "presence": 1.0,
+   "med": -57.0,
+   "spread": 4.0,
+   "limit": -65.0,
+   "window": 60,
+   "watched": true
+  },
+  "00:df:1d:d7:12:ae": {
+   "ssid": "eduroam",
+   "device": "00:df:1d:d7:12",
+   "rate": 0.29309779528517965,
+   "presence": 0.9972222222222222,
+   "med": -57.0,
+   "spread": 4.0,
+   "limit": -65.0,
+   "window": 60,
+   "watched": true
+  },
+  "00:df:1d:d7:12:af": {
+   "ssid": "KUWIN",
+   "device": "00:df:1d:d7:12",
+   "rate": 0.2759359616294374,
+   "presence": 0.9902777777777778,
+   "med": -57.0,
+   "spread": 4.0,
+   "limit": -65.0,
+   "window": 60,
+   "watched": true
+  }
+ },
+ "radios": {
+  "00:df:1d:d7:12": {
+   "bssids": [
+    "00:df:1d:d7:12:ad",
+    "00:df:1d:d7:12:ae",
+    "00:df:1d:d7:12:af"
+   ],
+   "rate": 0.8653938931226199,
+   "presence": 1.0,
+   "max_gap": 502.4641945362091,
+   "missing_after": 754,
+   "watched": true
+  }
+ },
+ "false_alarms": {
+  "hours": 65.30083333333333,
+  "events": 0,
+  "per_hour": 0.0,
+  "by_kind": {},
+  "list": []
+ },
+ "episodes": 40,
+ "results": [
+  {
+   "scenario": "Weak signal: all APs (sensor moved / blocked)",
+   "severity": 1,
+   "detected_pct": 0.0,
+   "median_delay_s": null,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "Weak signal: all APs (sensor moved / blocked)",
+   "severity": 2,
+   "detected_pct": 97.5,
+   "median_delay_s": 40.0,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": null,
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "Weak signal: all APs (sensor moved / blocked)",
+   "severity": 3,
+   "detected_pct": 100.0,
+   "median_delay_s": 30.0,
+   "flagged_before_episode_pct": 0.0,
+   "missed": []
+  },
+  {
+   "scenario": "Weak signal: one AP (power reduced)",
+   "severity": 1,
+   "detected_pct": 0.0,
+   "median_delay_s": null,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": "00:df:1d:d7:12:af",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12:ad",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12:ae",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12:af",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12:ad",
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "Weak signal: one AP (power reduced)",
+   "severity": 2,
+   "detected_pct": 82.5,
+   "median_delay_s": 45.0,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": "00:df:1d:d7:12:af",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12:ad",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12:ae",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12:ae",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12:af",
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "Weak signal: one AP (power reduced)",
+   "severity": 3,
+   "detected_pct": 100.0,
+   "median_delay_s": 35.0,
+   "flagged_before_episode_pct": 0.0,
+   "missed": []
+  },
+  {
+   "scenario": "Weak signal + frames not heard (edge of range)",
+   "severity": 1,
+   "detected_pct": 0.0,
+   "median_delay_s": null,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "Weak signal + frames not heard (edge of range)",
+   "severity": 2,
+   "detected_pct": 92.5,
+   "median_delay_s": 50.0,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "Weak signal + frames not heard (edge of range)",
+   "severity": 3,
+   "detected_pct": 92.5,
+   "median_delay_s": 55.0,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "AP outage (one physical AP down)",
+   "severity": 1,
+   "detected_pct": 0.0,
+   "median_delay_s": null,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "AP outage (one physical AP down)",
+   "severity": 2,
+   "detected_pct": 0.0,
+   "median_delay_s": null,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "AP outage (one physical AP down)",
+   "severity": 3,
+   "detected_pct": 0.0,
+   "median_delay_s": null,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    },
+    {
+     "target": "00:df:1d:d7:12",
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "Channel change / DFS (all APs leave)",
+   "severity": 1,
+   "detected_pct": 0.0,
+   "median_delay_s": null,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "Channel change / DFS (all APs leave)",
+   "severity": 2,
+   "detected_pct": 0.0,
+   "median_delay_s": null,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    }
+   ]
+  },
+  {
+   "scenario": "Channel change / DFS (all APs leave)",
+   "severity": 3,
+   "detected_pct": 0.0,
+   "median_delay_s": null,
+   "flagged_before_episode_pct": 0.0,
+   "missed": [
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    },
+    {
+     "target": null,
+     "hits": []
+    }
+   ]
+  }
+ ]
+}

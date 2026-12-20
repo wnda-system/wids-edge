@@ -31,15 +31,29 @@ FA_TARGET = 1.0          # alarm events / hour the threshold is calibrated to
 EVENT_GAP = 3            # seconds closer than this are one event (as in the monitor)
 
 
+TAIL_Q, TAIL_Z = 99.99, 3.72   # scale so the 99.99th percentile sits at z ~ 3.7 (normal quantile)
+
+
 class _Prep:
-    """log1p on non-negative columns, then robust scaling (median / IQR)."""
+    """log1p on non-negative columns, then robust scaling: median, and the
+    larger of the IQR and (99.99th percentile - median) / 3.72.
+
+    Most attack features are 0 in > 75 % of seconds, so their IQR is 0. The
+    old fallback was the std, which for such sparse columns is tiny (retry_ratio
+    0.009, ssdp 0.002): one ordinary retry or SSDP packet scored z = 80-316,
+    so ~200 harmless seconds of the 300,000 reference outranked any flood and
+    a deauth flood capped at ~4.5, right at the threshold (caught 1-2 %). With
+    the tail-based scale, "as rare as 1 in 10,000 seconds" means about the same
+    z for every feature. A column whose 99.99th percentile is still its median
+    (seen in < 0.01 % of seconds) gets the scale that puts one occurrence at
+    that level, log1p(1) / 3.72."""
 
     def __init__(self, X):
         T = self._log(X)
         self.med = np.median(T, 0)
-        q25, q75 = np.percentile(T, [25, 75], 0)
-        iqr, sd = q75 - q25, T.std(0)
-        self.scale = np.where(iqr > 0, iqr, np.where(sd > 0, sd, 1.0))
+        q25, q75, qt = np.percentile(T, [25, 75, TAIL_Q], 0)
+        s = np.maximum(q75 - q25, (qt - self.med) / TAIL_Z)
+        self.scale = np.where(s > 0, s, np.log1p(1.0) / TAIL_Z)
 
     @staticmethod
     def _log(X):

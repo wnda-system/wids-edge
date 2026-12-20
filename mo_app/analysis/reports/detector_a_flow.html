@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detector A data flow</title>
+<style>
+:root{--bg:#faf9f5;--card:#fff;--text:#1f1e1b;--muted:#5f5e5a;--line:#d3d1c7;--accent:#534ab7;
+--g-f:#f1efe8;--g-s:#888780;--g-t:#2c2c2a;--g-u:#5f5e5a;
+--p-f:#eeedfe;--p-s:#7f77dd;--p-t:#26215c;--p-u:#534ab7;
+--c-f:#faece7;--c-s:#d85a30;--c-t:#4a1b0c;--c-u:#993c1d;
+--e-f:#e1f5ee;--e-s:#1d9e75;--e-t:#04342c;--e-u:#0f6e56;--code:#f1efe8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b19;--card:#262522;--text:#ecebe6;--muted:#b4b2a9;--line:#444441;--accent:#afa9ec;
+--g-f:#2c2c2a;--g-s:#888780;--g-t:#f1efe8;--g-u:#b4b2a9;
+--p-f:#26215c;--p-s:#7f77dd;--p-t:#eeedfe;--p-u:#afa9ec;
+--c-f:#4a1b0c;--c-s:#d85a30;--c-t:#faece7;--c-u:#f0997b;
+--e-f:#04342c;--e-s:#1d9e75;--e-t:#e1f5ee;--e-u:#5dcaa5;--code:#2c2c2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans Thai","Sarabun","Leelawadee UI",system-ui,sans-serif;line-height:1.75;font-size:16px}
+main{max-width:860px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;font-weight:600;margin:0 0 4px}
+h2{font-size:21px;font-weight:600;margin:44px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:17px;font-weight:600;margin:24px 0 6px}
+p,li{color:var(--text)}
+.sub{color:var(--muted);margin:0 0 24px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0}
+svg{width:100%;height:auto;display:block}
+svg .n-g rect{fill:var(--g-f);stroke:var(--g-s)} svg .n-g .a{fill:var(--g-t)} svg .n-g .b{fill:var(--g-u)}
+svg .n-p rect{fill:var(--p-f);stroke:var(--p-s)} svg .n-p .a{fill:var(--p-t)} svg .n-p .b{fill:var(--p-u)}
+svg .n-c rect{fill:var(--c-f);stroke:var(--c-s)} svg .n-c .a{fill:var(--c-t)} svg .n-c .b{fill:var(--c-u)}
+svg .n-e rect{fill:var(--e-f);stroke:var(--e-s)} svg .n-e .a{fill:var(--e-t)} svg .n-e .b{fill:var(--e-u)}
+svg text{font-family:inherit;dominant-baseline:central;text-anchor:middle}
+svg .a{font-size:14px;font-weight:600} svg .b{font-size:12px}
+svg .arr{stroke:var(--muted);stroke-width:1.3;fill:none}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin:8px 0}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tbl{overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--k);border:1px solid var(--s)}
+.note{border-left:3px solid var(--accent);padding:4px 14px;margin:14px 0;color:var(--muted)}
+ol li,ul li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Flow ข้อมูลของตัวตรวจ A (unsupervised)</h1>
+<p class="sub">WIDS edge sensor · mo_app · อัปเดต 28 พ.ย. 2026 · ตรงกับโค้ด commit <code>6a75de1</code></p>
+
+<p>ตัวตรวจ A คือโมเดลแบบ unsupervised ที่เรียนรู้ว่า "ทราฟฟิกปกติของสถานที่นี้" หน้าตาเป็นอย่างไร แล้วแจ้งเตือนเมื่อวินาทีไหนผิดไปจากนั้น โดยไม่ต้องรู้ล่วงหน้าว่าเป็นการโจมตีชนิดใด (ต่างจากตัวตรวจ B ที่เป็นกฎเฉพาะการโจมตี) ระบบมี 2 เส้นทางทำงานคู่กัน:</p>
+<ul>
+<li><b>เส้นที่ 1 — ให้คะแนนทุกวินาที</b> ทำงานทุก 5 วินาที ตัดสินว่าวินาทีนั้นผิดปกติไหม</li>
+<li><b>เส้นที่ 2 — เทรนใหม่ทุก 1 ชั่วโมง</b> ทำงานเบื้องหลัง สร้างโมเดลและ threshold ชุดใหม่จากข้อมูลที่เก็บไว้</li>
+</ul>
+<p>สองเส้นเชื่อมกันผ่านไฟล์ <code>features.csv</code> (เส้นที่ 1 เขียน เส้นที่ 2 อ่าน) และผ่านตัวโมเดลที่เส้นที่ 2 สร้างแล้วส่งให้เส้นที่ 1 ใช้</p>
+
+<h2>เส้นที่ 1: ให้คะแนนทุกวินาที</h2>
+<div class="card">
+<svg viewBox="0 0 680 600" role="img" aria-label="Packet capture, per-second features, preprocess, three scores, combine into rarity, compare to threshold, write files">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="n-g"><rect x="140" y="30" width="400" height="56" rx="8"/><text class="a" x="340" y="49">1. เก็บ packet (scapy)</text><text class="b" x="340" y="68">164 ฟิลด์ต่อเฟรม · เก็บเฟรม 90 วินาทีล่าสุด</text></g>
+<line x1="340" y1="86" x2="340" y2="112" class="arr" marker-end="url(#ar)"/>
+<g class="n-g"><rect x="140" y="116" width="400" height="56" rx="8"/><text class="a" x="340" y="135">2. ฟีเจอร์รายวินาที</text><text class="b" x="340" y="154">36 ค่าต่อวินาที · รอ 3 วินาทีก่อนตัดสิน</text></g>
+<line x1="340" y1="172" x2="340" y2="198" class="arr" marker-end="url(#ar)"/>
+<g class="n-p"><rect x="140" y="202" width="400" height="56" rx="8"/><text class="a" x="340" y="221">3. ปรับสเกล</text><text class="b" x="340" y="240">log1p แล้ว (x − median) / IQR</text></g>
+<line x1="250" y1="258" x2="170" y2="286" class="arr" marker-end="url(#ar)"/>
+<line x1="340" y1="258" x2="340" y2="286" class="arr" marker-end="url(#ar)"/>
+<line x1="430" y1="258" x2="510" y2="286" class="arr" marker-end="url(#ar)"/>
+<g class="n-p"><rect x="80" y="290" width="160" height="56" rx="8"/><text class="a" x="160" y="309">GMM 8 กลุ่ม</text><text class="b" x="160" y="328">การรวมกันที่แปลก</text></g>
+<g class="n-p"><rect x="260" y="290" width="160" height="56" rx="8"/><text class="a" x="340" y="309">Robust z max</text><text class="b" x="340" y="328">ฟีเจอร์เดียวพุ่ง</text></g>
+<g class="n-p"><rect x="440" y="290" width="160" height="56" rx="8"/><text class="a" x="520" y="309">ECOD</text><text class="b" x="520" y="328">หลายตัวสูงพร้อมกัน</text></g>
+<line x1="170" y1="346" x2="250" y2="374" class="arr" marker-end="url(#ar)"/>
+<line x1="340" y1="346" x2="340" y2="374" class="arr" marker-end="url(#ar)"/>
+<line x1="510" y1="346" x2="430" y2="374" class="arr" marker-end="url(#ar)"/>
+<g class="n-p"><rect x="140" y="378" width="400" height="56" rx="8"/><text class="a" x="340" y="397">5. Percentile → max → rarity</text><text class="b" x="340" y="416">a_score = −log10(1 − max percentile) · 0 ถึง 7</text></g>
+<line x1="340" y1="434" x2="340" y2="460" class="arr" marker-end="url(#ar)"/>
+<g class="n-e"><rect x="140" y="464" width="400" height="56" rx="8"/><text class="a" x="340" y="483">6. a_score &gt; threshold ?</text><text class="b" x="340" y="502">ใช่ → แจ้งเตือน · รวมวินาทีที่ห่างกัน ≤ 3 วินาที</text></g>
+<line x1="340" y1="520" x2="340" y2="546" class="arr" marker-end="url(#ar)"/>
+<g class="n-g"><rect x="140" y="550" width="400" height="44" rx="8"/><text class="a" x="340" y="572">7. features.csv + alerts.jsonl</text></g>
+</svg>
+<div class="legend"><span style="--k:var(--g-f);--s:var(--g-s)">ข้อมูล / ไฟล์</span><span style="--k:var(--p-f);--s:var(--p-s)">โมเดล A</span><span style="--k:var(--e-f);--s:var(--e-s)">การตัดสิน</span></div>
+</div>
+
+<h3>1. เก็บ packet</h3>
+<p>sniffer (scapy AsyncSniffer) ดึงข้อมูลดิบ 164 ฟิลด์ต่อเฟรม เขียนลง raw CSV เป็นไฟล์ละ 5 นาที (มีไฟล์ <code>.json</code> คู่กันบอก schema และ channel) และเก็บเฟรม 90 วินาทีล่าสุดไว้ในหน่วยความจำ เพราะฟีเจอร์บางตัวนับย้อนหลัง 10 หรือ 60 วินาที</p>
+
+<h3>2. สร้างฟีเจอร์รายวินาที</h3>
+<p>ฟังก์ชัน <code>windows()</code> ใน <code>analysis/features.py</code> สรุปแต่ละวินาทีเป็นตัวเลข 36 ค่า ระบบรอให้วินาทีนั้นผ่านไปแล้ว 3 วินาทีก่อนตัดสิน เพราะบางฟีเจอร์ต้องดู beacon ถัดไปด้วย</p>
+<div class="tbl"><table>
+<tr><th>กลุ่ม</th><th>ฟีเจอร์</th></tr>
+<tr><td>จำนวนเฟรมแต่ละชนิด</td><td><code>frames</code> <code>mgmt</code> <code>ctrl</code> <code>data</code> <code>beacon</code> <code>probe_req</code> <code>auth</code> <code>assoc_req</code> <code>deauth</code> <code>disassoc</code> <code>rts</code> <code>cts</code></td></tr>
+<tr><td>สัดส่วน / สัญญาณ / ขนาด</td><td><code>retry_ratio</code> <code>protected_ratio</code> <code>signal_mean</code> <code>signal_std</code> <code>len_mean</code></td></tr>
+<tr><td>จำนวนอุปกรณ์</td><td><code>n_ssid</code> <code>n_bssid</code> <code>n_sa</code> <code>n_dest_mac</code> <code>max_bssid_per_ssid</code></td></tr>
+<tr><td>โปรโตคอล</td><td><code>arp</code> <code>dhcp</code> <code>mdns</code> <code>ssdp</code> <code>tcp</code> <code>arp_reply_ratio</code></td></tr>
+<tr><td>เฉพาะการโจมตี</td><td><code>new_bssid_known_ssid</code> <code>deauth_seq_out_of_order</code> <code>tsf_offset_switches</code> <code>bssid_signal_range</code> <code>bssid_beacon_rate</code> <code>deauth_to_one_client_10s</code> <code>arp_ip_mac_flips_10s</code> <code>arp_ips_per_mac_60s</code></td></tr>
+</table></div>
+
+<h3>3. ปรับสเกล</h3>
+<p>ใช้ค่าที่จำไว้ตั้งแต่ตอนเทรน (ไม่คำนวณใหม่ทุกครั้ง): <code>log1p</code> ลดผลของค่าที่ต่างกันเป็นหลักร้อยหลักพัน (เช่น frames 10 กับ 10,000) แล้วหักด้วย median และหารด้วย IQR ของแต่ละฟีเจอร์ ทำให้ทุกฟีเจอร์อยู่บนสเกลเดียวกัน</p>
+
+<h3>4. ให้คะแนน 3 แบบ</h3>
+<p>ตัวเลขชุดเดียวกันถูกส่งเข้า 3 วิธีพร้อมกัน แต่ละวิธีจับความผิดปกติคนละลักษณะ:</p>
+<div class="tbl"><table>
+<tr><th>วิธี</th><th>ทำอะไร</th><th>เหมาะกับ</th></tr>
+<tr><td><b>GMM</b> (Gaussian mixture 8 กลุ่ม)</td><td>เรียนรู้ว่าวินาทีปกติแบ่งเป็น 8 แบบ (เช่น ช่วงเงียบ ช่วงคนใช้เยอะ ช่วงมี multicast) วินาทีที่ไม่เข้ากลุ่มไหนเลยได้คะแนนสูง</td><td>การรวมกันของค่าที่แปลก</td></tr>
+<tr><td><b>Robust z max</b></td><td>หาว่าฟีเจอร์ที่สูงที่สุดสูงกว่าปกติกี่เท่าของ IQR (ดูเฉพาะขาขึ้น)</td><td>ฟีเจอร์เดียวพุ่ง เช่น deauth flood</td></tr>
+<tr><td><b>ECOD</b> (ขาขึ้น)</td><td>รวมค่า "โอกาสที่ฟีเจอร์นี้จะสูงขนาดนี้" ของทุกฟีเจอร์</td><td>หลายฟีเจอร์สูงเล็กน้อยพร้อมกัน</td></tr>
+</table></div>
+
+<h3>5. รวมคะแนน</h3>
+<p>คะแนนดิบของ 3 วิธีมีหน่วยต่างกัน จึงแปลงเป็น percentile ก่อน โดยเทียบกับคะแนนของวินาทีปกติ 300,000 วินาทีที่เก็บไว้ตอนเทรน แล้วเลือกค่าสูงสุดของ 3 วิธี และแปลงเป็น</p>
+<p style="text-align:center"><code>a_score = −log10(1 − percentile)</code></p>
+<p>อ่านว่า: 2 ≈ "หายาก 1 ใน 100 วินาที", 4 ≈ "1 ใน 10,000", สูงสุดคือ 7 (ค่าที่เกินวินาทีอ้างอิงทั้งหมดจะเท่ากันที่ 7)</p>
+
+<h3>6. ตัดสิน</h3>
+<ul>
+<li>ถ้า <code>a_score</code> &gt; threshold (ขณะเขียนคือ 4.45) วินาทีนั้นเป็น <code>a_alert</code></li>
+<li>วินาทีที่ห่างกันไม่เกิน 3 วินาทีรวมเป็นแจ้งเตือนเดียว</li>
+<li>ระดับความมั่นใจเป็น <code>low (still learning)</code> หรือ <code>normal</code> ขึ้นกับว่า A ได้รับความไว้ใจแล้วหรือยัง (ดูหัวข้อ Brain Power)</li>
+<li>ถ้ากฎ B แจ้งในวินาทีเดียวกันด้วย จะบันทึกเป็น <code>A+B</code></li>
+</ul>
+
+<h3>7. บันทึก</h3>
+<p>ทุกวินาทีถูกเขียนลง <code>features.csv</code> พร้อม <code>a_score</code>, <code>a_alert</code>, <code>b_alert</code> ไฟล์นี้คือข้อมูลที่เส้นที่ 2 ใช้เทรน ส่วนแจ้งเตือนเขียนลง <code>alerts.jsonl</code> และมีเพียงวินาทีที่ไม่มีใครแจ้งเท่านั้นที่ใช้เรียนรู้ AP และ ARP ที่รู้จัก</p>
+
+<h2>เส้นที่ 2: เทรนใหม่ทุก 1 ชั่วโมง</h2>
+<div class="card">
+<svg viewBox="0 0 680 530" role="img" aria-label="features.csv filtered by policy and rule alerts, split into fit set and calibration set, fit ensemble and calibrate threshold, new detector swapped in">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#888780" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g class="n-g"><rect x="140" y="30" width="400" height="56" rx="8"/><text class="a" x="340" y="49">features.csv</text><text class="b" x="340" y="68">ทุกวินาทีที่เก็บไว้ (36 ฟีเจอร์)</text></g>
+<line x1="340" y1="86" x2="340" y2="112" class="arr" marker-end="url(#ar2)"/>
+<g class="n-g"><rect x="140" y="116" width="400" height="56" rx="8"/><text class="a" x="340" y="135">1–2. กรองตามนโยบาย</text><text class="b" x="340" y="154">28 วันล่าสุด − ช่วงยกเว้น − กฎ B (rule) ±5 วินาที</text></g>
+<line x1="270" y1="172" x2="210" y2="200" class="arr" marker-end="url(#ar2)"/>
+<line x1="410" y1="172" x2="470" y2="200" class="arr" marker-end="url(#ar2)"/>
+<g class="n-p"><rect x="80" y="204" width="250" height="56" rx="8"/><text class="a" x="205" y="223">3a. ส่วน fit: วันที่เก่ากว่า</text><text class="b" x="205" y="242">ตัด A ที่ไว้ใจแล้ว (normal) ±5 วินาที</text></g>
+<g class="n-c"><rect x="350" y="204" width="250" height="56" rx="8"/><text class="a" x="475" y="223">3b. Calibration: 7 วันล่าสุด</text><text class="b" x="475" y="242">เก็บวินาทีที่ A แจ้งเองไว้</text></g>
+<line x1="205" y1="260" x2="205" y2="286" class="arr" marker-end="url(#ar2)"/>
+<line x1="475" y1="260" x2="475" y2="286" class="arr" marker-end="url(#ar2)"/>
+<g class="n-p"><rect x="80" y="290" width="250" height="56" rx="8"/><text class="a" x="205" y="309">4. Fit ensemble</text><text class="b" x="205" y="328">สุ่ม 200k · GMM 100k · อ้างอิง 300k</text></g>
+<line x1="330" y1="318" x2="346" y2="318" class="arr" marker-end="url(#ar2)"/>
+<g class="n-c"><rect x="350" y="290" width="250" height="56" rx="8"/><text class="a" x="475" y="309">5. ให้คะแนนแล้ว calibrate</text><text class="b" x="475" y="328">threshold ต่ำสุดที่แจ้ง ≤ 1 ครั้ง/ชม.</text></g>
+<line x1="205" y1="346" x2="270" y2="374" class="arr" marker-end="url(#ar2)"/>
+<line x1="475" y1="346" x2="410" y2="374" class="arr" marker-end="url(#ar2)"/>
+<g class="n-e"><rect x="140" y="378" width="400" height="56" rx="8"/><text class="a" x="340" y="397">ตัวตรวจ A ชุดใหม่</text><text class="b" x="340" y="416">โมเดล + threshold + เกณฑ์ของ B</text></g>
+<line x1="340" y1="434" x2="340" y2="460" class="arr" marker-end="url(#ar2)"/>
+<g class="n-g"><rect x="140" y="464" width="400" height="56" rx="8"/><text class="a" x="340" y="483">6. สลับเข้าใช้งาน (lock)</text><text class="b" x="340" y="502">เขียน log · อัปเดต Brain Power · เช็คความไว้ใจ</text></g>
+</svg>
+<div class="legend"><span style="--k:var(--g-f);--s:var(--g-s)">ข้อมูล / ระบบ</span><span style="--k:var(--p-f);--s:var(--p-s)">ฝั่ง fit</span><span style="--k:var(--c-f);--s:var(--c-s)">ฝั่ง calibration</span><span style="--k:var(--e-f);--s:var(--e-s)">ผลลัพธ์</span></div>
+</div>
+
+<h3>1. เริ่มเทรนเมื่อไหร่</h3>
+<p>ทุก 1 ชั่วโมง (<code>RETRAIN_EVERY = 3600</code>) หรือเมื่อกด Apply ในการ์ด Training data ถ้ามีการเทรนค้างอยู่ คำขอจะถูกเก็บไว้แล้วเริ่มทันทีเมื่อรอบก่อนเสร็จ</p>
+
+<h3>2. กรองข้อมูล</h3>
+<ul>
+<li>เลือกเฉพาะวินาทีตามนโยบายการเทรน (ค่าเริ่มต้น 28 วันล่าสุด หรือเลือกวันเอง) และไม่รวมช่วงที่สั่งยกเว้นไว้</li>
+<li><b>Anti-poisoning:</b> ตัดวินาทีที่กฎ B แจ้งระดับ <code>rule</code> ออก รวม ±5 วินาทีรอบ ๆ เพื่อไม่ให้การโจมตีถูกเรียนรู้เป็นเรื่องปกติ</li>
+</ul>
+
+<h3>3. แบ่งข้อมูลเป็น 2 ส่วน</h3>
+<div class="tbl"><table>
+<tr><th>ส่วน</th><th>ช่วงเวลา</th><th>ตัดอะไรเพิ่ม</th><th>ใช้ทำอะไร</th></tr>
+<tr><td>Fit</td><td>เก่ากว่า 7 วันล่าสุด</td><td>วินาทีที่ A แจ้งตอนได้รับความไว้ใจแล้ว (<code>normal</code>) ±5 วินาที</td><td>สอนโมเดลว่าปกติเป็นอย่างไร</td></tr>
+<tr><td>Calibration</td><td>7 วันล่าสุด</td><td>ไม่ตัดวินาทีที่ A แจ้งเอง</td><td>ตั้ง threshold บนข้อมูลที่โมเดลไม่เคยเห็น</td></tr>
+</table></div>
+<p class="note">เหตุผลที่ส่วน calibration ต้องเก็บวินาทีที่ A แจ้งเองไว้: ถ้าตัดออก จะนับแจ้งผิดน้อยกว่าจริง threshold จะต่ำลงทุกชั่วโมงเป็นวงจร (พบและแก้แล้ววันที่ 24 พ.ย. 2026: threshold 4.15 → 4.31 บนข้อมูลทดสอบ แจ้งผิดจริง 1.48 → 0.82 ครั้ง/ชม.)</p>
+<p><b>กรณีข้อมูลน้อย:</b> ข้อมูลไม่ถึง 14 วัน ใช้ 25% ล่าสุดเป็นส่วน calibration · ข้อมูลไม่ถึง 2 วัน หรือส่วน calibration ไม่ถึง 6 ชั่วโมง ใช้ percentile ที่ 99.9 ของคะแนนตอนเทรนเป็น threshold แทน</p>
+
+<h3>4. Fit ensemble</h3>
+<ul>
+<li>สุ่ม 200,000 วินาทีจากส่วน fit มาเรียน median / IQR สำหรับปรับสเกล และตารางค่าที่เรียงแล้วของแต่ละฟีเจอร์สำหรับ ECOD</li>
+<li>GMM 8 กลุ่ม (full covariance, <code>reg_covar = 1e-3</code>) เรียนจาก 100,000 วินาทีแรกของชุดที่สุ่มมา ส่วนนี้ช้าที่สุด</li>
+<li>สุ่มแยกอีก 300,000 วินาทีเป็นชุดอ้างอิงสำหรับแปลงคะแนนเป็น percentile</li>
+<li>เกณฑ์ของตัวตรวจ B (median, IQR, ค่าสูงสุด) เรียนจากข้อมูลสะอาดทั้งหมด รวม 7 วันล่าสุดด้วย</li>
+</ul>
+
+<h3>5. Calibrate threshold</h3>
+<p>ให้คะแนนทุกวินาทีในส่วน calibration ด้วยโมเดลใหม่ แล้วไล่หา threshold ที่ต่ำที่สุดที่ทำให้แจ้ง ≤ 1 เหตุการณ์ต่อชั่วโมง (วินาทีที่ห่างกันไม่เกิน 3 วินาทีนับเป็นเหตุการณ์เดียว) ขณะเขียน threshold = 4.45 จากข้อมูล 165 ชั่วโมง</p>
+
+<h3>6. สลับเข้าใช้งาน</h3>
+<p>ทั้งหมดใช้เวลาประมาณ 3–4 นาทีบนเครื่องเซนเซอร์ ระหว่างนั้นเส้นที่ 1 ยังใช้โมเดลเดิมต่อ เมื่อเสร็จ รอบถัดไปของเส้นที่ 1 จะสลับมาใช้โมเดลใหม่ภายใต้ lock (ถ้าเทรนพัง ยังใช้โมเดลเดิม) เขียน log <code>retrained on N clean seconds; A threshold X</code> และถ้าข้อมูลเพิ่มขึ้นอย่างน้อย 10% จะบันทึกประวัติไว้คำนวณ Brain Power</p>
+
+<h2>Brain Power และความไว้ใจของ A</h2>
+<p style="text-align:center"><code>Brain Power = 50% × ความครอบคลุม + 25% × ความนิ่ง + 25% × คะแนนแจ้งผิด</code></p>
+<div class="tbl"><table>
+<tr><th>องค์ประกอบ</th><th>วัดอะไร</th></tr>
+<tr><td>ความครอบคลุม</td><td>มีข้อมูลครบทุกชั่วโมงของสัปดาห์หรือยัง (เป้าชั่วโมงละ 30 นาที × 168 ช่อง)</td></tr>
+<tr><td>ความนิ่ง</td><td>เกณฑ์เปลี่ยนไปเท่าไหร่ระหว่างการเทรนแต่ละรอบ (เฉลี่ย 3 รอบล่าสุด, เปลี่ยน 20% = 0)</td></tr>
+<tr><td>คะแนนแจ้งผิด</td><td>≤ 1 ครั้ง/ชม. ได้เต็ม · 30 ครั้ง/ชม. ได้ 0 (สเกล log)</td></tr>
+</table></div>
+<p><b>A ได้รับความไว้ใจ</b> เมื่อ Brain Power ≥ 50, แจ้งผิด ≤ 5 ครั้ง/ชม. และใน 24 ชั่วโมงล่าสุดวัดได้อย่างน้อย 20 ชั่วโมง เมื่อไว้ใจแล้ว แจ้งเตือนของ A เปลี่ยนเป็น <code>normal</code> และวินาทีเหล่านั้นไม่ถูกนำไปเทรนส่วน fit อีก ถ้าเงื่อนไขไม่ผ่านต่อเนื่อง 24 ชั่วโมง A จะกลับเป็นโหมดเรียนรู้</p>
+
+<h2>ค่าตั้งต้นที่สำคัญ</h2>
+<div class="tbl"><table>
+<tr><th>ค่า</th><th>ตัวเลข</th><th>ไฟล์</th></tr>
+<tr><td><code>ANALYSIS_EVERY</code></td><td>5 วินาที</td><td>monitor.py</td></tr>
+<tr><td><code>LOOKBACK</code> / <code>SETTLE</code></td><td>90 / 3 วินาที</td><td>monitor.py</td></tr>
+<tr><td><code>RETRAIN_EVERY</code></td><td>3600 วินาที</td><td>monitor.py</td></tr>
+<tr><td><code>CALIBRATION_DAYS</code></td><td>7 วัน</td><td>monitor.py</td></tr>
+<tr><td><code>MIN_TRAIN_WINDOWS</code></td><td>300 วินาที</td><td>monitor.py</td></tr>
+<tr><td><code>FIT_ROWS</code> / <code>GMM_ROWS</code> / <code>REF_ROWS</code></td><td>200k / 100k / 300k</td><td>analysis/detector.py</td></tr>
+<tr><td><code>FA_TARGET</code></td><td>1 เหตุการณ์/ชม.</td><td>analysis/detector.py</td></tr>
+<tr><td><code>EVENT_GAP</code></td><td>3 วินาที</td><td>analysis/detector.py</td></tr>
+<tr><td><code>TRUST_BP</code> / <code>TRUST_FA</code></td><td>50 / 5 ครั้ง/ชม.</td><td>monitor.py</td></tr>
+</table></div>
+
+<h2>ทำไมเป็น ensemble ไม่ใช่ Isolation Forest</h2>
+<p>วันที่ 23 พ.ย. 2026 ทดสอบโมเดลมากกว่า 10 แบบบนข้อมูลจริงที่เก็บไว้ (เทรน 9–24 ต.ค., ตั้ง threshold 2–8 พ.ย., ทดสอบ 9–22 พ.ย.) และใส่การโจมตีจำลอง ที่ threshold แจ้งผิด ≤ 1 ครั้ง/ชม.: ensemble จับวินาทีโจมตีได้ 46% แจ้งผิดบนชุดทดสอบ 0.40 ครั้ง/ชม. ส่วน Isolation Forest เดิมจับได้ประมาณ 0% เพราะฟีเจอร์การโจมตีเป็น 0 เกือบทุกวินาที ต้นไม้หลายต้นจึงแตกกิ่งด้วยฟีเจอร์เหล่านั้นไม่ได้เลย รายละเอียดอยู่ใน <code>unsupervised_comparison.html</code></p>
+
+<h2>ข้อจำกัดที่ทราบ</h2>
+<ul>
+<li>Brain Power และเกณฑ์ความไว้ใจนับการแจ้งของกฎ B รวมด้วย ไม่ได้วัดแจ้งผิดของ A อย่างเดียว</li>
+<li>คำอธิบายในแจ้งเตือน (<code>explain</code>) ยังใช้ z ดิบแบบตัวตรวจ B ไม่ได้บอกว่าส่วนไหนของ ensemble เป็นตัวตัดสิน</li>
+<li>คอลัมน์ <code>a_score</code> ใน <code>features.csv</code> ก่อน 23 พ.ย. 2026 เป็นสเกลของ Isolation Forest ไม่เทียบกับค่าปัจจุบันได้</li>
+<li>ช่วงที่กำลังเทรน (2–4 นาทีต่อชั่วโมง) ไม่ถูกนับในการวัดแจ้งผิด</li>
+<li>ผลการจับการโจมตีทั้งหมดมาจากการโจมตีจำลอง ยังไม่ได้ทดสอบกับการโจมตีจริงแบบควบคุม</li>
+</ul>
+
+<h2>ไฟล์ที่เกี่ยวข้อง</h2>
+<ul>
+<li><code>mo_app/analysis/features.py</code> — สร้างฟีเจอร์รายวินาที (<code>windows()</code>)</li>
+<li><code>mo_app/analysis/detector.py</code> — <code>_Prep</code>, <code>Ensemble</code>, <code>calibrate</code>, <code>Detector</code></li>
+<li><code>mo_app/monitor.py</code> — <code>_judge</code> (เส้นที่ 1), <code>_train_table</code> / <code>_retrain</code> / <code>_finish_retrain</code> (เส้นที่ 2), <code>brain</code> / <code>_update_trust</code></li>
+<li><code>mo_app/detection_rules.md</code> — กฎของ A และ B ฉบับข้อความ</li>
+<li><code>mo_app/analysis/reports/unsupervised_comparison.html</code> — รายงานเปรียบเทียบโมเดล</li>
+</ul>
+</main>
+</body>
+</html>

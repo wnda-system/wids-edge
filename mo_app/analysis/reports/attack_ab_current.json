@@ -1,0 +1,293 @@
+{
+ "thr": 4.4778368926153,
+ "live_thr": null,
+ "base_seconds": 1000,
+ "results": [
+  {
+   "attack": "deauth flood",
+   "level": "weak",
+   "k": 3,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 1.9,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Targeted deauth/disassoc (one client kicked repeatedly)": 19
+   }
+  },
+  {
+   "attack": "deauth flood",
+   "level": "strong",
+   "k": 30,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Deauthentication attack": 1000,
+    "Targeted deauth/disassoc (one client kicked repeatedly)": 1000
+   }
+  },
+  {
+   "attack": "spoofed deauth",
+   "level": "weak",
+   "k": 1,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Spoofed deauth/disassoc (sequence number doesn't fit the AP's own counter)": 1000
+   }
+  },
+  {
+   "attack": "spoofed deauth",
+   "level": "strong",
+   "k": 10,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Spoofed deauth/disassoc (sequence number doesn't fit the AP's own counter)": 1000,
+    "Targeted deauth/disassoc (one client kicked repeatedly)": 1000
+   }
+  },
+  {
+   "attack": "disassoc flood",
+   "level": "weak",
+   "k": 3,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 1.9,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Targeted deauth/disassoc (one client kicked repeatedly)": 19
+   }
+  },
+  {
+   "attack": "disassoc flood",
+   "level": "strong",
+   "k": 30,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Disassociation attack": 1000,
+    "Targeted deauth/disassoc (one client kicked repeatedly)": 1000
+   }
+  },
+  {
+   "attack": "auth flood",
+   "level": "weak",
+   "k": 5,
+   "a_pct": 0.3,
+   "live_pct": 0.3,
+   "b_pct": 0.0,
+   "a_or_b_pct": 0.3,
+   "live_or_b_pct": 0.3,
+   "b_labels": {}
+  },
+  {
+   "attack": "auth flood",
+   "level": "strong",
+   "k": 50,
+   "a_pct": 11.799999999999999,
+   "live_pct": 11.799999999999999,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Authentication flood": 1000
+   }
+  },
+  {
+   "attack": "assoc flood",
+   "level": "weak",
+   "k": 5,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 0.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {}
+  },
+  {
+   "attack": "assoc flood",
+   "level": "strong",
+   "k": 50,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Association flood": 1000
+   }
+  },
+  {
+   "attack": "beacon flood",
+   "level": "weak",
+   "k": 20,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Beacon flood (many SSIDs)": 1000
+   }
+  },
+  {
+   "attack": "beacon flood",
+   "level": "strong",
+   "k": 200,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Many new transmitters (MAC flood/spoof)": 1000,
+    "Beacon flood (many SSIDs)": 1000
+   }
+  },
+  {
+   "attack": "evil twin (new BSSID)",
+   "level": "weak",
+   "k": 1,
+   "a_pct": 0.0,
+   "live_pct": 0.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Evil twin (unknown BSSID using a known SSID)": 1000
+   }
+  },
+  {
+   "attack": "evil twin (new BSSID)",
+   "level": "strong",
+   "k": 1,
+   "a_pct": 0.0,
+   "live_pct": 0.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Evil twin (unknown BSSID using a known SSID)": 1000
+   }
+  },
+  {
+   "attack": "evil twin (cloned BSSID)",
+   "level": "weak",
+   "k": 3,
+   "a_pct": 2.6,
+   "live_pct": 2.6,
+   "b_pct": 0.5,
+   "a_or_b_pct": 3.1,
+   "live_or_b_pct": 3.1,
+   "b_labels": {
+    "Evil twin with cloned BSSID (two clocks behind one BSSID)": 5
+   }
+  },
+  {
+   "attack": "evil twin (cloned BSSID)",
+   "level": "strong",
+   "k": 10,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Evil twin with cloned BSSID (two clocks behind one BSSID)": 1000
+   }
+  },
+  {
+   "attack": "RTS/CTS flood",
+   "level": "weak",
+   "k": 50,
+   "a_pct": 1.4000000000000001,
+   "live_pct": 1.4000000000000001,
+   "b_pct": 0.0,
+   "a_or_b_pct": 1.4000000000000001,
+   "live_or_b_pct": 1.4000000000000001,
+   "b_labels": {}
+  },
+  {
+   "attack": "RTS/CTS flood",
+   "level": "strong",
+   "k": 500,
+   "a_pct": 13.0,
+   "live_pct": 13.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Traffic volume spike (flood)": 1000,
+    "RTS flood (jamming)": 1000
+   }
+  },
+  {
+   "attack": "probe flood",
+   "level": "weak",
+   "k": 20,
+   "a_pct": 0.7000000000000001,
+   "live_pct": 0.7000000000000001,
+   "b_pct": 0.0,
+   "a_or_b_pct": 0.7000000000000001,
+   "live_or_b_pct": 0.7000000000000001,
+   "b_labels": {}
+  },
+  {
+   "attack": "probe flood",
+   "level": "strong",
+   "k": 200,
+   "a_pct": 100.0,
+   "live_pct": 100.0,
+   "b_pct": 100.0,
+   "a_or_b_pct": 100.0,
+   "live_or_b_pct": 100.0,
+   "b_labels": {
+    "Probe flood / scanning": 1000,
+    "Many new transmitters (MAC flood/spoof)": 1000
+   }
+  },
+  {
+   "attack": "ARP spoofing",
+   "level": "weak",
+   "k": 5,
+   "a_pct": 10.0,
+   "live_pct": 10.0,
+   "b_pct": 7.8,
+   "a_or_b_pct": 10.0,
+   "live_or_b_pct": 10.0,
+   "b_labels": {
+    "ARP spoofing (one IP answered by alternating MACs)": 78,
+    "ARP spoofing (one MAC claiming many IPs)": 5
+   }
+  },
+  {
+   "attack": "ARP spoofing",
+   "level": "strong",
+   "k": 30,
+   "a_pct": 21.0,
+   "live_pct": 21.0,
+   "b_pct": 7.8,
+   "a_or_b_pct": 21.0,
+   "live_or_b_pct": 21.0,
+   "b_labels": {
+    "ARP spoofing (one IP answered by alternating MACs)": 78,
+    "ARP spoofing (one MAC claiming many IPs)": 5
+   }
+  }
+ ]
+}
